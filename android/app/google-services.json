@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "630422333153",
+    "firebase_url": "https://bustracker-chandru-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "bustracker-chandru",
+    "storage_bucket": "bustracker-chandru.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:630422333153:android:135a7a77cc2cd14c49f9a0",
+        "android_client_info": {
+          "package_name": "com.chandru.bustracker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "630422333153-408dbqdefegqpe4m10fgunu7iutor4ob.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.chandru.bustracker",
+            "certificate_hash": "4cb29c505b98799224231d187f10ebbff51f00c8"
+          }
+        },
+        {
+          "client_id": "630422333153-becvk004t0piebpamrpha03nevfnp026.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.chandru.bustracker",
+            "certificate_hash": "13455a5e1d0336e10959f59a99ebecf21bee3a71"
+          }
+        },
+        {
+          "client_id": "630422333153-b7ac2i0aqs5oiqd8bjr90f6s5d207s23.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOxUCYfHjZYgYysNbimoBYSvh39mQqrAA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "630422333153-b7ac2i0aqs5oiqd8bjr90f6s5d207s23.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "630422333153-q8mvbcsokgtvuu7tc62rm48tfm83h6m4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.bustracker"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

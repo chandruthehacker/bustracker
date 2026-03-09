@@ -1,0 +1,8 @@
+Analyzing bustracker...                                         
+
+  error - The getter 'valueOrNull' isn't defined for the type 'AsyncValue<UserEntity?>' - lib\core\utils\app_router.dart:26:32 - undefined_getter
+warning - Unused import: 'package:flutter_riverpod/flutter_riverpod.dart' - lib\features\auth\domain\repositories\auth_repository.dart:1:8 - unused_import
+  error - The getter 'valueOrNull' isn't defined for the type 'AsyncValue<UserEntity?>' - lib\features\auth\presentation\providers\auth_providers.dart:20:39 - undefined_getter
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\auth\presentation\screens\driver_registration_screen.dart:163:11 - deprecated_member_use
+warning - Unused import: 'package:go_router/go_router.dart' - lib\features\auth\presentation\screens\passenger_registration_screen.dart:3:8 - unused_import
+

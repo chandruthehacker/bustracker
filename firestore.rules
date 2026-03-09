@@ -1,0 +1,210 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ═══════════════════════════════════════════════════════
+    // HELPER FUNCTIONS
+    // ═══════════════════════════════════════════════════════
+
+    // Authentication check
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Ownership check
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    // Read the requesting user's Firestore document
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // ── Role check via Firestore document ──
+    // Primary method: reads the user's `role` field from Firestore.
+    // Custom claims (request.auth.token.role) are checked first as a
+    // fast path if Cloud Functions are deployed in the future.
+    function isAdmin() {
+      return isAuth()
+             && (request.auth.token.role == 'admin'
+                 || getUserData().role == 'admin');
+    }
+
+    function isDriver() {
+      return isAuth()
+             && (request.auth.token.role == 'driver'
+                 || getUserData().role == 'driver');
+    }
+
+    function isPassenger() {
+      return isAuth()
+             && (request.auth.token.role == 'passenger'
+                 || getUserData().role == 'passenger');
+    }
+
+    // ── Type validators ──
+    function isString(val) {
+      return val is string;
+    }
+    function isBool(val) {
+      return val is bool;
+    }
+    function isNumber(val) {
+      return val is number;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COLLECTION: users/{uid}
+    // Stores user profiles for all roles
+    // ═══════════════════════════════════════════════════════
+    match /users/{uid} {
+      // Users can read their own profile.
+      // Admins can read any profile (needed for user management).
+      // All authenticated users can read basic user docs
+      // (needed for admin dashboard, driver list).
+      allow read: if isAuth();
+
+      // Only the Auth token owner can create their own document
+      // Validate required fields and types
+      allow create: if isOwner(uid)
+                    && request.resource.data.uid == uid
+                    && request.resource.data.keys().hasAll(['uid', 'email', 'role', 'isActive', 'isBanned', 'createdAt'])
+                    && isString(request.resource.data.email)
+                    && request.resource.data.role in ['passenger', 'driver', 'admin']
+                    && isBool(request.resource.data.isActive)
+                    && isBool(request.resource.data.isBanned);
+
+      // Users can update non-critical fields on their own doc;
+      // admins can update any field (approvalStatus, isBanned, etc.)
+      allow update: if (isOwner(uid)
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['role', 'approvalStatus', 'isBanned', 'uid', 'createdAt']))
+                    || isAdmin();
+
+      // Only admins can delete
+      allow delete: if isAdmin();
+
+      // ── Subcollection: users/{uid}/alerts/{alertId} ──
+      // Passenger proximity alerts
+      match /alerts/{alertId} {
+        allow read: if isOwner(uid) || isAdmin();
+
+        allow create: if isOwner(uid)
+                      && request.resource.data.keys().hasAll(['alertId', 'vehicleId', 'busName', 'radiusKm', 'isActive', 'createdAt'])
+                      && isString(request.resource.data.vehicleId)
+                      && isString(request.resource.data.busName)
+                      && isNumber(request.resource.data.radiusKm)
+                      && request.resource.data.radiusKm > 0
+                      && request.resource.data.radiusKm <= 50;
+
+        allow update: if isOwner(uid);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COLLECTION: vehicles/{vehicleId}
+    // Bus/vehicle registrations linked to drivers
+    // ═══════════════════════════════════════════════════════
+    match /vehicles/{vehicleId} {
+      // All authenticated users can read (passengers need bus info)
+      allow read: if isAuth();
+
+      // Drivers create their own vehicle document
+      allow create: if isAuth()
+                    && request.resource.data.driverId == request.auth.uid
+                    && request.resource.data.keys().hasAll(['vehicleId', 'driverId', 'busName', 'busNumber', 'busType', 'seatCapacity'])
+                    && isString(request.resource.data.busName)
+                    && isString(request.resource.data.busNumber)
+                    && request.resource.data.busType in ['government', 'tourist', 'private', 'school', 'college', 'staff', 'others']
+                    && isNumber(request.resource.data.seatCapacity)
+                    && request.resource.data.seatCapacity > 0;
+
+      // Owning driver can update location/trip fields; admin can update anything
+      allow update: if (isAuth()
+                    && resource.data.driverId == request.auth.uid
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['vehicleId', 'driverId', 'createdAt']))
+                    || isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COLLECTION: routes/{routeId}
+    // Saved bus routes with polylines
+    // ═══════════════════════════════════════════════════════
+    match /routes/{routeId} {
+      // All authenticated users can read
+      allow read: if isAuth();
+
+      // Only the owning driver can create
+      allow create: if isAuth()
+                    && request.resource.data.driverId == request.auth.uid
+                    && request.resource.data.keys().hasAll(['routeId', 'driverId', 'vehicleId', 'name', 'startLocation', 'endLocation', 'encodedPolyline'])
+                    && isString(request.resource.data.name)
+                    && isString(request.resource.data.encodedPolyline);
+
+      // Owning driver or admin can update
+      allow update: if (isAuth()
+                    && resource.data.driverId == request.auth.uid)
+                    || isAdmin();
+
+      allow delete: if (isAuth()
+                    && resource.data.driverId == request.auth.uid)
+                    || isAdmin();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COLLECTION: trips/{tripId}
+    // Active and historical trip records
+    // ═══════════════════════════════════════════════════════
+    match /trips/{tripId} {
+      // All authenticated users can read
+      allow read: if isAuth();
+
+      // Drivers create trips for themselves
+      allow create: if isAuth()
+                    && request.resource.data.driverId == request.auth.uid
+                    && request.resource.data.keys().hasAll(['tripId', 'routeId', 'vehicleId', 'driverId', 'status', 'startedAt'])
+                    && request.resource.data.status == 'active';
+
+      // Drivers update their own trips (pause/resume/complete)
+      allow update: if (isAuth()
+                    && resource.data.driverId == request.auth.uid
+                    && request.resource.data.status in ['active', 'paused', 'completed']
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['tripId', 'routeId', 'vehicleId', 'driverId', 'startedAt']))
+                    || isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COLLECTION: adminQueue/{requestId}
+    // Driver approval requests for admin review
+    // ═══════════════════════════════════════════════════════
+    match /adminQueue/{requestId} {
+      // Drivers create their own approval request
+      allow create: if isAuth()
+                    && request.resource.data.driverId == request.auth.uid
+                    && request.resource.data.keys().hasAll(['driverId', 'driverName', 'email', 'licenseNumber', 'vehicleId', 'status', 'requestedAt'])
+                    && request.resource.data.status == 'pending';
+
+      // Only admins can read, process, and delete
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+                    && request.resource.data.status in ['pending', 'approved', 'rejected'];
+      allow delete: if isAdmin();
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // DEFAULT DENY — all other collections/documents
+    // ═══════════════════════════════════════════════════════
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

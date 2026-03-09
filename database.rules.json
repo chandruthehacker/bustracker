@@ -1,0 +1,15 @@
+{
+    "rules": {
+        "liveLocations": {
+            "$vehicleId": {
+                ".read": "auth !== null",
+                ".write": "auth !== null && ((newData.val() !== null && newData.child('driverId').val() === auth.uid) || (newData.val() === null && (data.val() === null || data.child('driverId').val() === auth.uid)))",
+                ".validate": "newData.hasChildren(['latitude', 'longitude', 'timestamp', 'driverId', 'isActive']) && newData.child('latitude').isNumber() && newData.child('longitude').isNumber() && newData.child('timestamp').isNumber() && newData.child('driverId').isString() && newData.child('isActive').isBoolean() && newData.child('latitude').val() >= -90 && newData.child('latitude').val() <= 90 && newData.child('longitude').val() >= -180 && newData.child('longitude').val() <= 180"
+            }
+        },
+        "$other": {
+            ".read": "false",
+            ".write": "false"
+        }
+    }
+}
