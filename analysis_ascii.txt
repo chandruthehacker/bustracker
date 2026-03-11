@@ -1,8 +1,0 @@
-Analyzing bustracker...                                         
-
-  error - Missing concrete implementations of '_$LocationPoint.toJson', 'getter _$LocationPoint.latitude', and 'getter _$LocationPoint.longitude' - lib\core\utils\location_point.dart:7:7 - non_abstract_class_inherits_abstract_member
-  error - Missing concrete implementations of '_$UserEntity.toJson', 'getter _$UserEntity.approvalStatus', 'getter _$UserEntity.createdAt', 'getter _$UserEntity.displayName', and 8 more - lib\features\auth\domain\entities\user.dart:13:7 - non_abstract_class_inherits_abstract_member
-  error - Missing concrete implementations of '_$RouteEntity.toJson', 'getter _$RouteEntity.distanceMeters', 'getter _$RouteEntity.driverId', 'getter _$RouteEntity.durationSeconds', and 7 more - lib\features\driver\domain\entities\route.dart:8:7 - non_abstract_class_inherits_abstract_member
-  error - Missing concrete implementations of '_$TripEntity.toJson', 'getter _$TripEntity.completedAt', 'getter _$TripEntity.driverId', 'getter _$TripEntity.pausedAt', and 5 more - lib\features\driver\domain\entities\trip.dart:7:7 - non_abstract_class_inherits_abstract_member
-  error - Missing concrete implementations of '_$VehicleEntity.toJson', 'getter _$VehicleEntity.busName', 'getter _$VehicleEntity.busNumber', 'getter _$VehicleEntity.busType', and 7 more - lib\features\driver\domain\entities\vehicle.dart:8:7 - non_abstract_class_inherits_abstract_member
-

@@ -48,3 +48,8 @@ app.*.map.json
 android/key.properties
 android/app/upload-keystore.jks
 *.jks
+
+# Node.js (PPT generator)
+node_modules/
+package-lock.json
+
